@@ -40,13 +40,32 @@ h1 { margin:0; font-size:2.1rem; color:var(--accent); }
 .editor-header {
  background:#222244; padding:10px 14px;
  font-weight:bold; border-bottom:1px solid var(--border);
+ display:flex; justify-content:space-between; align-items:center;
 }
 [data-theme="light"] .editor-header { background:#eef0ff; }
+.tabs {
+ display:flex; gap:0;
+}
+.tab-btn {
+ background:none; border:none; color:var(--text);
+ padding:10px 14px; cursor:pointer;
+ border-bottom:2px solid transparent;
+ font-weight:bold; font-size:0.95rem;
+}
+.tab-btn.active {
+ border-bottom-color:var(--accent); color:var(--accent);
+}
 textarea {
  width:100%; height:420px; padding:14px; border:none;
  background:transparent; color:var(--text);
  font-family:Consolas,monospace; font-size:14px;
  resize:none; outline:none;
+}
+.tab-content {
+ display:none;
+}
+.tab-content.active {
+ display:block;
 }
 .rules-section { padding:16px; }
 .team-selector { padding:0 16px 8px; text-align:left; }
@@ -56,6 +75,36 @@ textarea {
  border-radius:6px; background:var(--card);
  color:var(--text); min-width:160px;
 }
+.expected-json-input {
+ padding:16px; text-align:left;
+}
+.expected-json-input label {
+ display:block; font-size:0.95rem; margin-bottom:8px; font-weight:bold;
+}
+.expected-json-input textarea {
+ width:100%; height:200px; padding:10px;
+ border:1px solid var(--border); border-radius:6px;
+ background:var(--input-bg); color:var(--text);
+ font-family:Consolas,monospace; font-size:12px;
+ resize:none; outline:none;
+}
+.expected-json-buttons {
+ padding:0 16px 12px; display:flex; gap:10px;
+}
+.parse-btn {
+ background:var(--success); color:#000;
+ border:none; padding:8px 16px;
+ border-radius:6px; cursor:pointer;
+ font-weight:bold; font-size:0.9rem;
+}
+.parse-btn:hover { opacity:0.9; }
+.clear-btn {
+ background:var(--error); color:white;
+ border:none; padding:8px 16px;
+ border-radius:6px; cursor:pointer;
+ font-weight:bold; font-size:0.9rem;
+}
+.clear-btn:hover { opacity:0.9; }
 .rule-row {
  display:flex; gap:12px; align-items:center;
  margin-bottom:12px; padding:10px;
@@ -125,11 +174,18 @@ ul { padding-left:20px; margin:12px 0; }
  padding:6px 12px; border-radius:6px;
  font-size:0.85rem; display:none;
 }
+.parse-error {
+ padding:10px; margin:10px 0;
+ background:rgba(255,77,107,0.12); border:1px solid var(--error);
+ color:var(--error); border-radius:6px; font-size:0.9rem;
+}
 @media (max-width:900px) {
  .container { grid-template-columns:1fr; }
  textarea { height:300px; }
  .rule-row { flex-direction:column; align-items:stretch; }
  .controls { flex-direction:column; gap:12px; }
+ .editor-header { flex-direction:column; align-items:flex-start; gap:10px; }
+ .tabs { flex-wrap:wrap; }
 }
 </style>
 </head>
@@ -140,7 +196,7 @@ ul { padding-left:20px; margin:12px 0; }
 
 <header>
 <h1>JSON Validator</h1>
-<p>Left: Actual JSON • Right: Select Team & Expected Properties</p>
+<p>Left: Actual JSON • Right: Expected Properties (from Team or Custom JSON)</p>
 </header>
 
 <div class="container">
@@ -151,23 +207,53 @@ ul { padding-left:20px; margin:12px 0; }
 </div>
 
 <div class="editor-card">
-<div class="editor-header">Expected Properties & Values</div>
-
-<div class="team-selector">
-<label for="team-select">Select Team:</label>
-<select id="team-select" onchange="loadTeamDefaults()">
-<option value="lifestyle">LIFESTYLE</option>
-<option value="travel">TRAVEL</option>
-<option value="shopping">SHOPPING</option>
-<option value="dining">DINING</option>
-</select>
+<div class="editor-header">
+ <div class="tabs">
+ <button class="tab-btn active" onclick="switchTab('team')">📋 Team Presets</button>
+ <button class="tab-btn" onclick="switchTab('custom')">✏️ Expected JSON</button>
+ </div>
 </div>
 
-<div class="rules-section" id="rules-container"></div>
-
-<div style="padding:0 16px 16px;">
-<button class="add-btn" onclick="addRuleRow()">+ Add Extra Property</button>
+<!-- TEAM PRESETS TAB -->
+<div class="tab-content active" id="team-tab">
+ <div class="team-selector">
+ <label for="team-select">Select Team:</label>
+ <select id="team-select" onchange="loadTeamDefaults()">
+ <option value="lifestyle">LIFESTYLE</option>
+ <option value="travel">TRAVEL</option>
+ <option value="shopping">SHOPPING</option>
+ <option value="dining">DINING</option>
+ </select>
+ </div>
+ 
+ <div class="rules-section" id="rules-container-team"></div>
+ 
+ <div style="padding:0 16px 16px;">
+ <button class="add-btn" onclick="addRuleRow('rules-container-team')">+ Add Extra Property</button>
+ </div>
 </div>
+
+<!-- CUSTOM JSON TAB -->
+<div class="tab-content" id="custom-tab">
+ <div class="expected-json-input">
+ <label for="expected-json">Paste Expected JSON Format:</label>
+ <textarea id="expected-json" placeholder='Paste example JSON here, e.g., {"data":{"application":{"name":"AMAPP","version":"11.13.0"},...}}'></textarea>
+ </div>
+ 
+ <div class="expected-json-buttons">
+ <button class="parse-btn" onclick="parseExpectedJSON()">🔍 Extract Properties</button>
+ <button class="clear-btn" onclick="clearCustomTab()">Clear</button>
+ </div>
+ 
+ <div id="parse-error" class="parse-error" style="display:none;"></div>
+ 
+ <div class="rules-section" id="rules-container-custom"></div>
+ 
+ <div style="padding:0 16px 16px;">
+ <button class="add-btn" onclick="addRuleRow('rules-container-custom')">+ Add Extra Property</button>
+ </div>
+</div>
+
 </div>
 </div>
 
@@ -188,11 +274,19 @@ function toggleTheme() {
    cur === 'light' ? 'Light ☀️' : 'Dark 🌙';
 }
 
+function switchTab(tab) {
+ document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+ document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+ 
+ document.getElementById(tab + '-tab').classList.add('active');
+ event.target.classList.add('active');
+}
+
 let ruleCounter = 0;
 
-function addRuleRow(key = '', value = '', required = true) {
+function addRuleRow(containerId, key = '', value = '', required = true) {
  ruleCounter++;
- const container = document.getElementById('rules-container');
+ const container = document.getElementById(containerId);
  const row = document.createElement('div');
  row.className = 'rule-row';
  row.id = `rule-${ruleCounter}`;
@@ -279,11 +373,72 @@ function loadTeamDefaults() {
  const selectedTeam = document.getElementById('team-select').value;
  const defaults = teamDefaults[selectedTeam] || [];
 
- document.getElementById('rules-container').innerHTML = '';
+ document.getElementById('rules-container-team').innerHTML = '';
 
  defaults.forEach(d => {
-   addRuleRow(d.key, d.value, d.required);
+   addRuleRow('rules-container-team', d.key, d.value, d.required);
  });
+}
+
+function parseExpectedJSON() {
+ const errorDiv = document.getElementById('parse-error');
+ const jsonInput = document.getElementById('expected-json').value.trim();
+ 
+ errorDiv.style.display = 'none';
+ errorDiv.innerHTML = '';
+ 
+ if (!jsonInput) {
+   errorDiv.innerHTML = '⚠️ Please paste a JSON first.';
+   errorDiv.style.display = 'block';
+   return;
+ }
+ 
+ let expectedObj;
+ try {
+   expectedObj = JSON.parse(jsonInput);
+ } catch (e) {
+   errorDiv.innerHTML = `❌ Invalid JSON: ${e.message}`;
+   errorDiv.style.display = 'block';
+   return;
+ }
+ 
+ const expectedData = expectedObj.data || expectedObj;
+ const extracted = flattenObject(expectedData);
+ 
+ document.getElementById('rules-container-custom').innerHTML = '';
+ 
+ extracted.forEach(item => {
+   addRuleRow('rules-container-custom', item.key, item.value, true);
+ });
+}
+
+function flattenObject(obj, prefix = '') {
+ let result = [];
+ 
+ for (let key in obj) {
+   if (obj.hasOwnProperty(key)) {
+     const newKey = prefix ? `${prefix}.${key}` : key;
+     const value = obj[key];
+     
+     if (value === null || value === undefined) {
+       result.push({ key: newKey, value: '' });
+     } else if (typeof value === 'object' && !Array.isArray(value)) {
+       result = result.concat(flattenObject(value, newKey));
+     } else if (Array.isArray(value)) {
+       result.push({ key: newKey, value: JSON.stringify(value) });
+     } else {
+       result.push({ key: newKey, value: String(value) });
+     }
+   }
+ }
+ 
+ return result;
+}
+
+function clearCustomTab() {
+ document.getElementById('expected-json').value = '';
+ document.getElementById('rules-container-custom').innerHTML = '';
+ document.getElementById('parse-error').style.display = 'none';
 }
 
 window.onload = loadTeamDefaults;
@@ -305,7 +460,11 @@ function validateWithTemplate() {
 
  const actualData = actual.data || {};
  const issues = [];
- const rows = document.querySelectorAll('.rule-row');
+ 
+ // Get rules from active tab
+ const activeTab = document.querySelector('.tab-content.active');
+ const containerId = activeTab.id === 'team-tab' ? 'rules-container-team' : 'rules-container-custom';
+ const rows = document.querySelectorAll(`#${containerId} .rule-row`);
 
  rows.forEach(row => {
    const inputs = row.querySelectorAll('input, select');
@@ -346,7 +505,6 @@ function validateWithTemplate() {
      issues.length +
      ' issue(s) found:<ul>';
 
-   // ✅ NUMBERED LIST ADDED HERE
    issues.forEach((issue, index) => {
      resultHTML += `<li><strong>${index + 1}.</strong> ${issue}</li>`;
    });
