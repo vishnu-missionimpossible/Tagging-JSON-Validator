@@ -380,6 +380,65 @@ function loadTeamDefaults() {
  });
 }
 
+// Keys to skip when auto-extracting properties from a pasted Expected JSON.
+// Add any attribute name here (use the same dotted/flattened form it would
+// appear in as a rule key, e.g. "cp.utag_main_v_id") to exclude it from
+// the extracted rule list.
+const EXCLUDED_KEYS = [
+  "device_free_system_storage",
+ "cp.utag_main_v_id",
+ "request_uuid",
+ "registration.app_uuid",
+ "tealium_override_tapid",
+ "registration.advertising_id_android",
+ "tealium_account",
+ "tealium_visitor_id",
+ "tealium_library_name",
+ "tealium_library_version",
+ "tealium_random",
+ "tealium_session_id",
+ "app_uuid","application.uuid",
+ "app_name",
+ "app_version",
+ "app_build",
+ "app_memory_usage",
+ "connection_type",
+ "app_rdns",
+ "custom_data.staff_indicator",
+ "dispatch_service",
+ "enabled_modules",
+ "origin",
+ "registration.advertising_id_ios",
+ "registration.email_subscrption",
+ "registration.push_subscription_id",
+ "registration.success_login",
+ "screen_title",
+ "tealium_environment","tealium_session_event_number",
+ "tealium_timestamp_epoch",
+ "cp.utag_main__sn",
+ "timestamp_unix_milliseconds",
+ "timestamp_unix",
+ "timestamp_offset",
+ "cp.utag_main__se",
+ "ut.domain","ut.version",
+ "cp.utag_main__ss",
+ "cp.utag_main_ses_id",
+ "cp.utag_main__pn",
+ "cp.utag_main_vapi_domain",
+ "cp.utag_main_dc_event",
+ "qp.sdk_session_count",
+ "dom.referrer","dom.viewport_width","dom.viewport_height","dom.pathname","dom.url","dom.hash","dom.query_string","dom.domain","dom.title",
+ "_cpdisc","cp.utag_main_dc_visit","cp.utag_main__st",
+ "_csku","_ccountry", "_ccity", "adobe.debug", "application.maid","vendor_google_gtagconversion","tealium_session_number","ut.env","ut.profile","ut.account","ut.session_id","ut.visitor_id","ut.event",   
+ "_cprice","_cquan","_ccat2","_ccat","_cbrand","_cprodname","_cprod", "_czip","_ctype", "_ctotal", "_ctax", "_csubtotal", "_cstore", "_cstate", "_cship", "_cpromo", "_corder", "_ccustid", "_ccurrency"
+];
+
+function isExcludedKey(key) {
+ return EXCLUDED_KEYS.some(excluded =>
+   key === excluded || key.endsWith('.' + excluded)
+ );
+}
+
 function parseExpectedJSON() {
  const errorDiv = document.getElementById('parse-error');
  const jsonInput = document.getElementById('expected-json').value.trim();
@@ -403,7 +462,8 @@ function parseExpectedJSON() {
  }
  
  const expectedData = expectedObj.data || expectedObj;
- const extracted = flattenObject(expectedData);
+ const extracted = flattenObject(expectedData)
+   .filter(item => !isExcludedKey(item.key));
  
  document.getElementById('rules-container-custom').innerHTML = '';
  
