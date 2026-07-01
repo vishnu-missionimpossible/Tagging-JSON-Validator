@@ -485,7 +485,7 @@ function validateWithTemplate() {
 
    const realValue = String(actualData[keyPath]);
 
-   if (realValue !== expectedValue) {
+   if (realValue !== expectedValue && isRequired) {
      issues.push(
        `Value mismatch: <code>data.${keyPath}</code> → expected "${expectedValue}", got "${realValue}"`
      );
